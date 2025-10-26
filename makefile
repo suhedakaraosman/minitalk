@@ -1,36 +1,28 @@
-CC		= cc
-CFLAGS	= -Wall -Wextra -Werror
+NAME_SERVER = server
+NAME_CLIENT = client
 
-SERVER	= server
-CLIENT	= client
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
 
-SRCS	= server.c client.c utils.c
-OBJS	= $(SRCS:.c=.o)
+SRC_SERVER = server.c
+SRC_CLIENT = client.c
 
-LIBFT_DIR	= ft_printf
-LIBFT		= $(LIBFT_DIR)/libftprintf.a
+OBJ_SERVER = $(SRC_SERVER:.c=.o)
+OBJ_CLIENT = $(SRC_CLIENT:.c=.o)
 
-all: $(SERVER) $(CLIENT)
+all: $(NAME_SERVER) $(NAME_CLIENT)
 
-$(SERVER): server.o utils.o $(LIBFT)
-	$(CC) $(CFLAGS) server.o utils.o $(LIBFT) -o $(SERVER)
+$(NAME_SERVER): $(OBJ_SERVER)
+	$(CC) $(CFLAGS) $(OBJ_SERVER) -o $(NAME_SERVER)
 
-$(CLIENT): client.o utils.o $(LIBFT)
-	$(CC) $(CFLAGS) client.o utils.o $(LIBFT) -o $(CLIENT)
-
-$(LIBFT):
-	@make -C $(LIBFT_DIR)
-
-%.o: %.c
-	$(CC) $(CFLAGS) -c $< -o $@
+$(NAME_CLIENT): $(OBJ_CLIENT)
+	$(CC) $(CFLAGS) $(OBJ_CLIENT) -o $(NAME_CLIENT)
 
 clean:
-	rm -f $(OBJS)
-	@make -C $(LIBFT_DIR) clean
+	rm -f $(OBJ_SERVER) $(OBJ_CLIENT)
 
 fclean: clean
-	rm -f $(SERVER) $(CLIENT)
-	@make -C $(LIBFT_DIR) fclean
+	rm -f $(NAME_SERVER) $(NAME_CLIENT)
 
 re: fclean all
 
