@@ -1,61 +1,71 @@
-#include "ft_printf/ft_printf.h"
 #include <signal.h>
 #include <unistd.h>
 #include <stdlib.h>
-#include "minitalk.h"
 
-volatile sig_atomic_t	g_ack = 0;
+static volatile sig_atomic_t	g_confirm = 0;
 
-void	ack_handler(int sig)
+static void	handle_ack(int sig)
 {
-	(void)sig;
-	g_ack = 1;
+	if (sig == SIGUSR1)
+		g_confirm = 1;
+	else if (sig == SIGUSR2)
+	{
+		write(1, "Message delivered.\n", 19);
+		exit(0);
+	}
 }
 
-void	send_bit(int pid, int bit)
+static void	send_char(pid_t pid, unsigned char c)
 {
-	g_ack = 0;
-	if (bit == 1)
-		kill(pid, SIGUSR1);
-	else
-		kill(pid, SIGUSR2);
-	while (!g_ack)
-		usleep(402);
-}
-
-void	send_string(int pid, char *str)
-{
-	int	i;
-	int	j;
 	int	bit;
 
-	i = 0;
-	while (1)
+	bit = 7;
+	while (bit >= 0)
 	{
-		j = 8;
-		while (j--)
-		{
-			bit = (str[i] >> j) & 1;
-			send_bit(pid, bit);
-		}
-		if (str[i] == '\0')
-			break;
-		i++;
+		if ((c >> bit) & 1)
+			kill(pid, SIGUSR1);
+		else
+			kill(pid, SIGUSR2);
+		bit--;
+		while (!g_confirm)
+			pause();
+		g_confirm = 0;
+		usleep(100);
 	}
+}
+
+static int	ft_atoi(const char *str)
+{
+	int	i;
+	int	res;
+
+	i = 0;
+	res = 0;
+	while (str[i] >= '0' && str[i] <= '9')
+		res = res * 10 + (str[i++] - '0');
+	return (res);
 }
 
 int	main(int ac, char **av)
 {
 	struct sigaction	sa;
-	int					pid;
+	pid_t				server_pid;
+	int					i;
 
 	if (ac != 3)
-		return (ft_printf("Usage: %s PID string\n", av[0]), 1);
-	pid = ft_atoi(av[1]);
-	if (pid <= 0)
-		return (ft_printf("Error: Invalid PID\n"), 1);
-	sa.sa_handler = ack_handler;
+	{
+		write(1, "Usage: ./client <server_pid> <message>\n", 39);
+		return (1);
+	}
+	server_pid = ft_atoi(av[1]);
+	sa.sa_handler = handle_ack;
+	sigemptyset(&sa.sa_mask);
+	sa.sa_flags = 0;
 	sigaction(SIGUSR1, &sa, NULL);
-	send_string(pid, av[2]);
+	sigaction(SIGUSR2, &sa, NULL);
+	i = 0;
+	while (av[2][i])
+		send_char(server_pid, av[2][i++]);
+	send_char(server_pid, '\0');
 	return (0);
 }
