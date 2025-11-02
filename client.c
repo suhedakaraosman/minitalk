@@ -51,7 +51,7 @@ int	main(int ac, char **av)
 
 	if (ac != 3)
 	{
-		write(1, "Usage: ./client <server_pid> <message>\n", 39);
+		write(1, "./client <server_pid> <message>\n", 39);
 		return (1);
 	}
 	server_pid = simple_atoi(av[1]);
